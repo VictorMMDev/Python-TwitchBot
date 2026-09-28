@@ -17,6 +17,7 @@ class OBS:
 
     def __init__(self):
         try:
+
             self.client = ReqClient(
                 host=HOST,
                 port=PORT,
@@ -25,6 +26,13 @@ class OBS:
             print("Connected to OBS")
         except Exception as e:
             print(f"Error on obs login {e}.")
+
+    async def isworking(self):
+        try:
+            self.client.get_version()
+            return True
+        except Exception:
+            return False
 
     def setscene(self, scene):
         self.client.set_current_program_scene(scene)

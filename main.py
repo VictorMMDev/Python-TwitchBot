@@ -1,16 +1,17 @@
 import asyncio
 import logging
-
+import threading
 import twitchio
 from twitchio import eventsub
 from twitchio.ext import commands
+import queue
 
 from dotenv import load_dotenv
 import os
+
 from database import (initialisedb, loadtokens, inserttokens, updatetokens, loadpointsreward, chatorcommands ,randommedia)
-
 from obs.obsmanager import OBSMANAGER
-
+from ui.ui import ProgramUI
 
 
 
@@ -31,12 +32,14 @@ SCENE_NAME = os.getenv("SCENENAME")
 if CLIENT_ID is None or CLIENT_SECRET is None or BOT_TOKEN is None or BOT_ID is None or BOT_USERNAME is None or CHANNEL is None or OWNER_ID is None or BOT_REFRESH is None or CHANNEL_TOKEN is None or CHANNEL_REFRESH is None or SCENE_NAME is None:
     raise ValueError("Error in .env (MAIN).")
 
-
+chatqueue = queue.Queue()
+eventqueue = queue.Queue()
+statusqueue = queue.Queue()
 
 
 class Bot(commands.Bot):
 
-    def __init__(self):  # We initialise the class.
+    def __init__(self, chatqueue, eventqueue, statusqueue):  # We initialise the class.
 
         super().__init__(
             client_id=CLIENT_ID,
@@ -47,6 +50,15 @@ class Bot(commands.Bot):
         )
 
         self.obsmanager = OBSMANAGER()
+        self.activeoperations = 0
+        self.deactivatebot = False
+        self.chatqueue = chatqueue
+        self.eventqueue = eventqueue
+        self.statusqueue = statusqueue
+        self.viewertimecounter = 0
+        self.twitchworking = False
+        self.setupcomplete = False
+        self.setupfailed = False
 
 
     async def setup_hook(self) -> None: #We execute this whilee setup of the bot.
@@ -66,21 +78,34 @@ class Bot(commands.Bot):
 
     async def event_ready(self) -> None: #Indicator of succsesfull setup.
         print(f"Logged in as: ", self.user)
+        self.twitchworking = True
+        self.setupcomplete = True
 
 
     async def event_message(self, message):
 
-        if message.chatter.id == self.bot_id: #Ignore messages from the bot..
+        if self.deactivatebot:
             return
         
-        print("CHAT:", message)
+        if message.chatter.id == self.bot_id: #Ignore messages from the bot..
+            return
 
-        chat = chatorcommands(message.text)
+        self.activeoperations += 1
+        try:
+            chatmessage = f"{message.chatter.name}: {message.text}"
+            self.chatqueue.put(chatmessage)
+            print("CHAT:", message)
 
-        if chat is not None:
-            await message.channel.send(chat)
+            chat = chatorcommands(message.text)
 
-        await self.process_commands(message)#Activate commands(done automatically in TwitchIO method but we are overrriding it).
+            if chat is not None:
+                await message.broadcaster.send_message(chat[0],  sender = self.bot_id,  reply_to_message_id = message.id)
+                
+            await self.process_commands(message)#Activate commands(done automatically in TwitchIO method but we are overrriding it).
+            self.activeoperations -= 1
+        except Exception as e:
+            print(f"Error on chat or command proccesing(main) {e}")
+            self.activeoperations -= 1
 
 
     async def add_token(self, token: str, refresh: str) -> twitchio.authentication.ValidateTokenPayload:
@@ -88,16 +113,31 @@ class Bot(commands.Bot):
         print("ADD_TOKEN CALLED")
 
         if response.user_id == BOT_ID:
-            updatetokens("bot", token, refresh)
+            self.activeoperations += 1
+            try:
+                updatetokens("bot", token, refresh)
+            finally:
+                self.activeoperations -= 1
 
         elif response.user_id == CHANNEL:
-            updatetokens("streamer", token, refresh)
+            self.activeoperations += 1
+            try:
+                updatetokens("streamer", token, refresh)
+            finally:
+                self.activeoperations -= 1
 
         return response
 
 
     async def event_custom_redemption_add(self, payload):
 
+
+        if self.deactivatebot:
+            return
+
+        self.eventqueue.put(f"{payload.user.name} redeemed {payload.reward.title}")
+
+        self.activeoperations += 1
         media = loadpointsreward(payload.reward.id) # media (image, sound, video, duration, x, y, width, height, name)
 
         print(payload.reward.id)
@@ -106,8 +146,9 @@ class Bot(commands.Bot):
             media = randommedia()
 
         if media is None: # Reward not found on DB
+            self.activeoperations -= 1
             return
-        
+    
         if media[0] is not None:
             await self.obsmanager.showimage(SCENE_NAME, media[0], media[3], media[4], media[5], media[6], media[7])
 
@@ -119,17 +160,46 @@ class Bot(commands.Bot):
         
         print("Received.")
         print(payload)
+        self.activeoperations -= 1
 
 
     async def event_custom_channel_follow(self, payload):
         print("NEW FOLLOW:", payload)
+        self.eventqueue.put(f"{payload.user.name} followed")
+        
 
     async def event_custom_channel_cheer(self, payload):
         print("CHEER:", payload)
+        self.eventqueue.put(f"{payload.user.name} cheered {payload.bits} bits")
 
 
     async def event_custom_channel_subscribe(self, payload):
         print("NEW SUB:", payload)
+        self.eventqueue.put(f"{payload.user.name} subscribed: {payload.tier}, message: {payload.message}")
+
+
+    async def statusloop(self):
+
+        while not self.deactivatebot:
+
+            obsworking = await self.obsmanager.isworking()
+            self.statusqueue.put(("obs", obsworking))
+
+            self.statusqueue.put(("twitch", self.twitchworking))
+
+            if self.viewertimecounter == 15:
+                try:
+                    streams = await self.fetch_streams(user_ids=[CHANNEL])
+                    viewers = streams[0].viewer_count
+                except Exception as e:
+                    print(f"Error while getting viewer count (could be the stream is offline). {e}")
+                    viewers = 0
+                self.statusqueue.put(("viewers", viewers))
+                self.viewertimecounter = 0
+            else:
+                self.viewertimecounter += 1
+
+            await asyncio.sleep(1.5)
 
 
 
@@ -154,6 +224,8 @@ if __name__ == "__main__":
 
     twitchio.utils.setup_logging(level=logging.INFO)
 
+    stopprogram = threading.Event()
+
     initialisedb()
 
     bot_tokens = loadtokens("bot")
@@ -169,13 +241,56 @@ if __name__ == "__main__":
 
 
     async def runner() -> None:
-        async with Bot() as bot:
-            await bot.add_token(bot_tokens[0], bot_tokens[1]) #We input the tokens so TwitchIO can auto-refresh them.
-            await bot.add_token(channel_tokens[0], channel_tokens[1])
-            await bot.start(load_tokens=False)
+        async with Bot(chatqueue, eventqueue, statusqueue) as bot:
+            try:
+                await bot.add_token(bot_tokens[0], bot_tokens[1]) #We input the tokens so TwitchIO can auto-refresh them.
+                await bot.add_token(channel_tokens[0], channel_tokens[1])
+                
+                bottask = asyncio.create_task(bot.start(load_tokens=False))
+                statustask = asyncio.create_task(bot.statusloop())
+            except Exception as e:
+                print(f"ERROR on bot start {e}.")
+                bot.setupfailed = True
+                stopprogram.set()
 
+            while not stopprogram.is_set():
+                await asyncio.sleep(0.5)
+
+            while not bot.setupcomplete and not bot.setupfailed: # We wait for the setup to be done because if we close the bot in the middle of the setup(automatically done by twitchIO) we are provoking exceptions.
+                await asyncio.sleep(0.5)
+
+            bot.deactivatebot = True
+
+            while bot.activeoperations > 0:
+                await asyncio.sleep(0.5)
+
+            print("No active operations, shutting down.")
+            statusqueue.put(("twitch", False))
+
+            await bot.close()
+            
+            try:
+                await bottask
+                await statustask
+            except Exception as e:
+                print(f"Error in bot or status task: {e}")
+
+    bot_thread = threading.Thread(
+        target=asyncio.run,
+        args=(runner(),)
+    )
+
+    bot_thread.start()
+
+    app = ProgramUI(stopprogram, chatqueue, eventqueue, statusqueue)
 
     try:
-        asyncio.run(runner())
+        app.run()
+
     except KeyboardInterrupt:
-        print("Shutting down due to KeyboardInterrupt")
+        print("Shutting down...")
+
+    finally:
+        stopprogram.set()
+        bot_thread.join()
+        print("Shutdown complete.")

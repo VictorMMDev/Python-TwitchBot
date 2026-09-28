@@ -1,4 +1,38 @@
 ```
+!!! UPDATES PEOPLE UPDATES !!!
+```
+Ver 2.0 UI
+
+WARNING this version has 1 recognised bug(On UIfeatures right below) and lacks planed comment support, theese will be added opn 2.1 (i go at a slower pace rn so i prefer to have 2.0 on github and later perfect the little things)
+
+Fixed a bug that chatmessage output (a tuple) was inserted as a string.
+
+Added Exception management to database.py and main.py
+
+Created the UI code, with thread management and proper ui and ctrl c shutdown.
+
+UI features:
+        Viewer count.
+        Obs and twitch connection status.
+        Chat log.
+        Events log.(Follows, Subs, Cheers, Channelpoints rewards)
+        Database viewer/editor.(Add/Erase a row)
+        (Chat and Events log gets restarted everytime dashboard gets loaded, this will be fixed on 2.1)
+        Placeholders for a media folder viewing tool and settings.(most likely future updates)
+
+Personal Notes:
+
+I really thought ver 1.0 was good for a first feel but i knew it was too barebones.(sorry about the bug on chatmesage, would have fixed it earlier but main was half done by the time the bug was discovered)
+
+After a lot of effort to learn python UI from nothing (althrough assisted) i have completed my promise of completing this "fast".(there were some relays from completion to github due to personal reasons)
+I really had some motivation problems thus why this update took so much as i didnt really understand tkinter (i re-estudied the ui code when i only had an empty ugly dashboard),
+but the implementation of the main code helped me continue the proyect.
+
+I do intend to find new things to add, with an slower pace, as my initial idea of my twitch bot can be considered done and upgraded with this update and everything from now on are either 
+interesting or funy things i might think of or encounter online.(basically idk what to do from now on as ver 2.0 is even better of my original idea of my twitch bot)
+
+
+```
 INFO !!!
 ```
 
@@ -16,10 +50,10 @@ This project is published for people who want to:
 ```
 
 
-If you don't have programming experience, there are many existing bots with a graphical UI that are considerably easier to configure and use.
+If you don't have programming experience, there are many existing bots with a better UI that are considerably easier to configure and use.
 
 
-This project mainly uses TwitchIO, obs-websocket and SQLite.
+This project mainly uses TwitchIO, obs-websocket, SQLite and tkinter.
 
 
 This program is capable of:
@@ -32,6 +66,8 @@ This program is capable of:
 -Playing Images/Sounds/Videos obs with size and position customization.
 
 -Storing Commands/Chat keywords , Media info , Tokens in an SQLite database.
+
+-Being able to view chat, events, viewercount, obs and twitch connection status and change the database tables via an UI.
 ```
 
 
@@ -41,9 +77,10 @@ This program is capable of:
 
 ```
 UI:
-        start/stop
-        database management
-        possible .env management (channel to view, obs scene)
+        start/stop (stop done)
+        database management (done)
+        media folder viewing tool
+        possible .env management (channel to view, obs scene) or prob move theese to a db and put it on the config placeholder
 ```
 
 
@@ -160,6 +197,8 @@ obs/
 ├── images/
 ├── sounds/
 └── videos/
+ui/
+└──ui.py
 ```
 
-This code takes most of its information from an SQLite database, which means that a tool to view/change the information is needed (or you can do it all by programming your own queries), there are tons of free SQLite-compatible database viewers. I used DB Browser for SQLite while developing this program.
+This code takes most of its information from an SQLite database, althrough i provide a way to view/change the information in the UI (basic view/add row/erase row) if you want a better database control or an independent app there are tons of free SQLite-compatible database viewers. I used DB Browser for SQLite while developing this program(I did change to the UI when i made it ver 2.0).

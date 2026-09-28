@@ -13,6 +13,10 @@ class OBSMANAGER:
         self.obs.setscene(Grabar)
 
 
+    async def isworking(self):
+        return await self.obs.isworking()
+
+
     async def showimage(self, scene: str, filename: str, duration: float, x: int, y: int, width: int, height: int):
         await self.enqueue(scene, filename, duration, x, y, width, height, False)
 
@@ -23,7 +27,7 @@ class OBSMANAGER:
             
         else:
             while self.videoon:
-                await asyncio.sleep(0.1)
+                await asyncio.sleep(0.2)
             self.audioon = True
             await self.obs.playsoundorvideo(scene, filename, duration, video)
             self.audioon = False
@@ -40,11 +44,11 @@ class OBSMANAGER:
         while not self.queue.empty():
             scene, filename, duration, video, x, y, width, height = await self.queue.get()
             while self.videoon:
-                await asyncio.sleep(0.1)
+                await asyncio.sleep(0.2)
             if video:
                 self.videoon = True
                 while self.audioon:
-                    await asyncio.sleep(0.1)
+                    await asyncio.sleep(0.2)
                 await self.obs.playsoundorvideo(scene, filename, duration, video, x, y, width, height)
             else:
                 await self.obs.showimage(scene, filename, duration, x, y, width, height)

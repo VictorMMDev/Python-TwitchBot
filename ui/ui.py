@@ -1,0 +1,296 @@
+import tkinter as tk
+from tkinter import ttk
+
+from database import getallfromtable, addtotable, erasefromtable
+
+
+DATABASETABLES = {
+    "chatandcommands": "name",
+    "pointrewards": "twitchid",
+    "tokens": "id"
+}
+
+
+class ProgramUI:
+    def __init__(self, stopprogram, chatqueue, eventqueue, statusqueue):
+        self.stopprogram = stopprogram
+        self.chatqueue = chatqueue
+        self.eventqueue = eventqueue
+        self.statusqueue = statusqueue
+        self.root = tk.Tk()
+
+        self.root.title("BotCommandCenter")
+        self.root.geometry("1500x750")
+
+        self.root.protocol("WM_DELETE_WINDOW", self.close)
+
+        style = ttk.Style()
+
+        #Color config(wanted dark-mode and a different theme)
+
+        style.theme_use("clam")
+        self.root.configure(bg = "#1e1e1e")
+        style.configure("TFrame", background = "#1e1e1e")
+        style.configure("Sidebar.TFrame", background = "#252526")
+        style.configure("TLabel", background = "#1e1e1e", foreground = "#ffffff")
+        style.configure("TLabelframe", background = "#1e1e1e", foreground = "#ffffff")
+        style.configure("TLabelframe.Label", background = "#1e1e1e", foreground = "#ffffff")
+        style.configure("TButton", background = "#333333", foreground = "#ffffff", borderwidth = 0, padding = 10)
+        style.map("TButton", background = [("active", "#444444")], foreground = [("active", "#ffffff")])
+
+        self.createlayout()
+
+        self.root.after(100, self.procesqueues)
+
+    def close(self):
+        self.stopprogram.set()# Signal to stop bot thread (main.py).
+        self.root.destroy()
+
+    def createlayout(self):
+        self.sidebar = ttk.Frame(self.root, width = 180, style = "Sidebar.TFrame")
+        self.sidebar.pack(side = "left", fill = "y")
+
+        self.content = ttk.Frame(self.root)
+        self.content.pack(side = "right", fill = "both", expand = True)
+
+        self.createsidebar()
+        self.showdashboard()
+
+
+    def createsidebar(self):
+        ttk.Button(self.sidebar, text = "Dashboard", command = self.showdashboard).pack(fill = "x", padx = 10, pady = 5)
+        ttk.Button(self.sidebar, text = "Database", command = self.showdatabase).pack(fill = "x", padx = 10, pady = 5)
+        ttk.Button(self.sidebar, text = "Media", command = self.showmedia).pack(fill = "x", padx = 10, pady = 5)
+        ttk.Button(self.sidebar, text = "Settings", command = self.showsettings).pack(fill = "x", padx = 10, pady = 5)
+
+
+    def clearcontent(self):
+        for widget in self.content.winfo_children():
+            widget.destroy()
+
+
+    def showdashboard(self):
+        self.clearcontent()
+
+        ttk.Label(self.content, text = "Dashboard", font = ("Arial", 20)).pack(pady = (20, 10))
+
+        statusframe = ttk.Frame(self.content)
+        statusframe.pack(fill = "x", padx = 30, pady = 10)
+
+        self.twitchstatus = ttk.Label(statusframe, text = "Bot: Connecting...", font = ("Arial", 14))
+        self.twitchstatus.pack(side = "left")
+
+        self.viewerstatus = ttk.Label(statusframe, text = "Viewers: 0", font = ("Arial", 14))
+        self.viewerstatus.pack(side = "right")
+
+        dashboardframe = ttk.Frame(self.content)
+        dashboardframe.pack(fill = "both", expand = True, padx = 30, pady = 20)
+
+        dashboardframe.columnconfigure(0, weight = 1)
+        dashboardframe.columnconfigure(1, weight = 1)
+        dashboardframe.rowconfigure(0, weight = 1)
+
+        eventsframe = ttk.LabelFrame(dashboardframe, text = "Events")
+        eventsframe.grid(row = 0, column = 0, sticky = "nsew", padx = (0, 10))
+        self.eventstext = tk.Text(eventsframe, bg = "#1e1e1e", fg = "#ffffff", insertbackground = "#ffffff", relief = "flat", borderwidth = 0, font = ("Arial", 11), state = "disabled")
+        self.eventstext.pack(fill = "both", expand = True, padx = 10, pady = 10)
+
+        chatframe = ttk.LabelFrame(dashboardframe, text = "Chat")
+        chatframe.grid(row = 0, column = 1, sticky = "nsew", padx = (10, 0))
+        self.chattext = tk.Text(chatframe, bg = "#1e1e1e", fg = "#ffffff", insertbackground = "#ffffff", relief = "flat", borderwidth = 0, font = ("Arial", 11), state = "disabled")
+        self.chattext.pack(fill = "both", expand = True, padx = 10, pady = 10)
+
+        self.obsstatus = ttk.Label(statusframe, text = "OBS: Connecting...", font = ("Arial", 14))
+        self.obsstatus.pack(side = "left", padx = 20)
+
+
+    def showdatabase(self):
+        self.clearcontent()
+
+        ttk.Label(self.content, text = "Database").pack(pady = 20)
+
+        self.table_selector = ttk.Combobox(self.content,values = list(DATABASETABLES.keys()),state = "readonly")
+        self.table_selector.pack(padx = 20, pady = 10)
+
+        ttk.Button(self.content, text="Add", command=self.adddb).pack(pady=5)
+
+        ttk.Button(self.content, text="Erase", command=self.erasedb).pack(pady=5)
+
+        self.table_selector.bind("<<ComboboxSelected>>",self.changetable)
+
+        self.databasetable = ttk.Treeview(self.content,columns = self.content, show = "headings")
+        self.databasetable.pack(fill = "both", expand = True, padx = 20, pady = 10)
+
+
+    def showmedia(self):
+        self.clearcontent()
+
+        ttk.Label(self.content, text = "Media").pack(pady = 20)
+
+
+    def showsettings(self):
+        self.clearcontent()
+
+        ttk.Label(self.content, text = "Settings").pack(pady = 20)
+
+
+    def procesqueues(self):
+
+        while not self.chatqueue.empty():
+
+            message = self.chatqueue.get()
+
+            if hasattr(self, "chattext") and self.chattext.winfo_exists():
+                self.chattext.config(state = "normal")
+
+                self.chattext.insert("end", message + "\n")
+
+                self.chattext.see("end")
+
+                self.chattext.config(state = "disabled")
+
+        while not self.eventqueue.empty():
+
+            event = self.eventqueue.get()
+
+            if hasattr(self, "eventstext") and self.eventstext.winfo_exists():
+                self.eventstext.config(state = "normal")
+
+                self.eventstext.insert("end", event + "\n")
+
+                self.eventstext.see("end")
+
+                self.eventstext.config(state = "disabled")
+        
+        while not self.statusqueue.empty():
+
+            name, value = self.statusqueue.get()
+
+            if name == "obs":
+                if hasattr(self, "obsstatus") and self.obsstatus.winfo_exists():
+                    if value:
+                        self.obsstatus.config(text = "OBS: Connected")
+                    else:
+                        self.obsstatus.config(text = "OBS: Disconnected")
+
+            elif name == "twitch":
+                if hasattr(self, "twitchstatus") and self.twitchstatus.winfo_exists():
+                    if value:
+                        self.twitchstatus.config(text = "Bot: Connected")
+                    else:
+                        self.twitchstatus.config(text = "Bot: Disconnected")
+
+            elif name == "viewers":
+                if hasattr(self, "viewerstatus") and self.viewerstatus.winfo_exists():
+                    self.viewerstatus.config(text = f"Viewers: {value}")
+
+        self.root.after(100, self.procesqueues)
+
+
+    def changetable(self, event):
+        table = self.table_selector.get()
+
+        self.loadtable(table)
+
+    def loadtable(self, table):
+
+        for item in self.databasetable.get_children():
+            self.databasetable.delete(item)
+
+        tableinfo = getallfromtable(table)
+
+        if tableinfo is None:
+            return
+
+        data, colnames = tableinfo
+
+        self.databasetable["columns"] = colnames
+
+        for i, column in enumerate(colnames):
+            self.databasetable.heading(column, text = column)
+
+            self.databasetable.column(column, width = 150)
+
+        for row in data:
+            self.databasetable.insert("", "end", values = row)
+
+
+    def adddb(self):
+
+        table = self.table_selector.get()
+
+        if not table:
+            print("No table selected")
+            return
+
+        tableinfo = getallfromtable(table)
+
+        if tableinfo is None:
+            return
+
+        data, colnames = tableinfo
+
+        addwindow = tk.Toplevel(self.root)
+
+        addwindow.configure(bg="#1e1e1e")
+
+        addwindow.title(f"Add to {table}")
+
+        entries = {}
+
+        for row, column in enumerate(colnames):
+
+            ttk.Label(addwindow, text=column, background="#1e1e1e", foreground="#ffffff").grid(row=row, column=0, padx=10, pady=5)
+
+            entry = tk.Entry(addwindow, bg="#1e1e1e", fg="#ffffff", insertbackground="#ffffff", relief="solid", borderwidth=1, highlightbackground="#ffffff", highlightcolor="#ffffff", highlightthickness=1)
+
+            entry.grid(row=row, column=1, padx=10, pady=5)
+
+            entries[column] = entry
+
+        ttk.Button(addwindow, text="Add", command=lambda: self.confirmadd(table, colnames, entries, addwindow)).grid(row=len(colnames), column=0, columnspan=2, pady=10)
+
+
+    def confirmadd(self, table, colnames, entries, addwindow):
+
+        values = []
+
+        for column in colnames:
+            value = entries[column].get()
+            values.append(value)
+
+        addtotable(table, values)
+
+        addwindow.destroy()
+
+        self.loadtable(table)
+
+
+    def erasedb(self):
+
+        table = self.table_selector.get()
+
+        if not table:
+            print("No table selected")
+            return
+
+        primarykey = DATABASETABLES[table]
+
+        selected = self.databasetable.selection()
+
+        if not selected:
+            return
+
+        item = self.databasetable.item(selected[0])
+        values = item["values"]
+
+        primarykeyvalue = values[0]
+
+        erasefromtable(table, primarykey, primarykeyvalue)
+
+        self.loadtable(table)
+        
+
+
+    def run(self):
+        self.root.mainloop()
