@@ -163,19 +163,19 @@ class Bot(commands.Bot):
         self.activeoperations -= 1
 
 
-    async def event_custom_channel_follow(self, payload):
+    async def event_follow(self, payload):
         print("NEW FOLLOW:", payload)
         self.eventqueue.put(f"{payload.user.name} followed")
         
 
-    async def event_custom_channel_cheer(self, payload):
+    async def event_cheer(self, payload):
         print("CHEER:", payload)
         self.eventqueue.put(f"{payload.user.name} cheered {payload.bits} bits")
 
 
-    async def event_custom_channel_subscribe(self, payload):
+    async def event_subscription(self, payload):
         print("NEW SUB:", payload)
-        self.eventqueue.put(f"{payload.user.name} subscribed: {payload.tier}, message: {payload.message}")
+        self.eventqueue.put(f"{payload.user.name} subscribed(tier): {payload.tier}")
 
 
     async def statusloop(self):
