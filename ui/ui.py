@@ -9,7 +9,7 @@ DATABASETABLES = {
     "pointrewards": "twitchid"
 }
 
-#Secured database table(button acctivated)
+# Secured database table (activated by a button).
 PRIVATETABLES = {
     "tokens": "id"
 }
@@ -30,7 +30,7 @@ class ProgramUI:
 
         style = ttk.Style()
 
-        #Color config(wanted dark-mode and a different theme)
+        # Color config (wanted dark mode and a different theme).
 
         style.theme_use("clam")
         self.root.configure(bg = "#1e1e1e")
@@ -275,7 +275,7 @@ class ProgramUI:
         for column in colnames:
             value = entries[column].get().strip()
             if value == "":
-                value = None #For values image sound and video that are None in case of no media.
+                value = None # Image, sound and video are None when there is no media.
             values.append(value)
 
         error = addtotable(table, values)

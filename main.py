@@ -61,7 +61,7 @@ class Bot(commands.Bot):
         self.setupfailed = False
 
 
-    async def setup_hook(self) -> None: #We execute this whilee setup of the bot.
+    async def setup_hook(self) -> None: # We execute this during the setup of the bot.
         await self.add_component(Commands())
         print("Setup complete")
 
@@ -76,7 +76,7 @@ class Bot(commands.Bot):
         await self.subscribe_websocket(eventsub.ChannelSubscribeSubscription(broadcaster_user_id=CHANNEL, token_for=CHANNEL))
 
 
-    async def event_ready(self) -> None: #Indicator of succsesfull setup.
+    async def event_ready(self) -> None: # Indicator of successful setup.
         print(f"Logged in as: ", self.user)
         self.twitchworking = True
         self.setupcomplete = True
@@ -87,7 +87,7 @@ class Bot(commands.Bot):
         if self.deactivatebot:
             return
         
-        if message.chatter.id == self.bot_id: #Ignore messages from the bot..
+        if message.chatter.id == self.bot_id: # Ignore messages from the bot.
             return
 
         self.activeoperations += 1
@@ -101,7 +101,7 @@ class Bot(commands.Bot):
             if chat is not None:
                 await message.broadcaster.send_message(chat[0],  sender = self.bot_id,  reply_to_message_id = message.id)
                 
-            await self.process_commands(message)#Activate commands(done automatically in TwitchIO method but we are overrriding it).
+            await self.process_commands(message) # Activate commands (done automatically by TwitchIO but we are overriding it).
             self.activeoperations -= 1
         except Exception as e:
             print(f"Error on chat or command proccesing(main) {e}")
@@ -138,14 +138,14 @@ class Bot(commands.Bot):
         self.eventqueue.put(f"{payload.user.name} redeemed {payload.reward.title}")
 
         self.activeoperations += 1
-        media = loadpointsreward(payload.reward.id) # media (image, sound, video, duration, x, y, width, height, name)
+        media = loadpointsreward(payload.reward.id) # media (image, sound, video, duration, x, y, width, height, name).
 
         print(payload.reward.id)
 
         if media is not None and media[8] == "randommedia":
             media = randommedia()
 
-        if media is None: # Reward not found on DB
+        if media is None: # Reward not found on DB.
             self.activeoperations -= 1
             return
     
@@ -208,7 +208,7 @@ class Bot(commands.Bot):
 
 class Commands(commands.Component):
 
-    @commands.command() # Is an label to the method, like a decorator.
+    @commands.command() # This is a decorator: it registers the method as a command.
     async def hi(self, ctx: commands.Context[Bot]) -> None:
         print("COMMAND FIRED")
         await ctx.reply(f"Hi {ctx.chatter}!")
@@ -245,7 +245,7 @@ if __name__ == "__main__":
     async def runner() -> None:
         async with Bot(chatqueue, eventqueue, statusqueue) as bot:
             try:
-                await bot.add_token(bot_tokens[0], bot_tokens[1]) #We input the tokens so TwitchIO can auto-refresh them.
+                await bot.add_token(bot_tokens[0], bot_tokens[1]) # We input the tokens so TwitchIO can auto-refresh them.
                 await bot.add_token(channel_tokens[0], channel_tokens[1])
                 
                 bottask = asyncio.create_task(bot.start(load_tokens=False))
@@ -258,7 +258,7 @@ if __name__ == "__main__":
             while not stopprogram.is_set():
                 await asyncio.sleep(0.5)
 
-            while not bot.setupcomplete and not bot.setupfailed and not bottask.done(): # We wait for the setup to be done because if we close the bot in the middle of the setup(automatically done by twitchIO) we are provoking exceptions.
+            while not bot.setupcomplete and not bot.setupfailed and not bottask.done(): # We wait for the setup to be done because if we close the bot in the middle of the setup (automatically done by TwitchIO) we are provoking exceptions.
                 await asyncio.sleep(0.5)
 
             bot.deactivatebot = True

@@ -3,10 +3,10 @@ import datetime
 
 
 def initialisedb():
-    # Create a connection to the database (or create it if it doesn't exist)
+    # Create a connection to the database (or create it if it doesn't exist).
     try:
         with sqlite3.connect("database.db") as conn:
-            cursor = conn.cursor()  # Create a cursor object
+            cursor = conn.cursor()  # Create a cursor object.
             cursor.execute(""" CREATE TABLE IF NOT EXISTS tokens
                 (id TEXT PRIMARY KEY,
                 tokenaccess TEXT NOT NULL,
@@ -38,7 +38,7 @@ def initialisedb():
 def loadtokens(id):
     try:
         with sqlite3.connect("database.db") as conn:
-            cursor = conn.cursor()  # Create a cursor object
+            cursor = conn.cursor()  # Create a cursor object.
             cursor.execute(""" SELECT tokenaccess, tokenrefresh
                 FROM tokens
                 WHERE id = ?
@@ -54,7 +54,7 @@ def loadtokens(id):
 def inserttokens(id,tokenaccess,tokenrefresh):
     try:
         with sqlite3.connect("database.db") as conn:
-            cursor = conn.cursor()  # Create a cursor object
+            cursor = conn.cursor()  # Create a cursor object.
             cursor.execute(""" INSERT INTO tokens
                 (id, tokenaccess, tokenrefresh, date)
                 VALUES (?, ?, ?, ?)
@@ -68,7 +68,7 @@ def inserttokens(id,tokenaccess,tokenrefresh):
 def updatetokens(id,tokenaccess,tokenrefresh):
     try:
         with sqlite3.connect("database.db") as conn:
-            cursor = conn.cursor()  # Create a cursor object
+            cursor = conn.cursor()  # Create a cursor object.
 
             cursor.execute(""" UPDATE tokens
                 SET tokenaccess = ?, tokenrefresh = ?, date = ?
@@ -84,7 +84,7 @@ def updatetokens(id,tokenaccess,tokenrefresh):
 def loadpointsreward(id):
     try:
         with sqlite3.connect("database.db") as conn:
-            cursor = conn.cursor()  # Create a cursor object
+            cursor = conn.cursor()  # Create a cursor object.
             cursor.execute(""" SELECT image, sound, video, duration, x, y, width, height, name
                 FROM pointrewards
                 WHERE twitchid = ? AND enabled = 1
@@ -103,7 +103,7 @@ def loadpointsreward(id):
 def chatorcommands(name):
     try:
         with sqlite3.connect("database.db") as conn:
-            cursor = conn.cursor()  # Create a cursor object
+            cursor = conn.cursor()  # Create a cursor object.
             cursor.execute(""" SELECT response
                 FROM chatandcommands
                 WHERE name = ? AND enabled = 1
@@ -121,7 +121,7 @@ def chatorcommands(name):
 def getallfromtable(database):
     try:
         with sqlite3.connect("database.db") as conn:
-            cursor = conn.cursor()  # Create a cursor object
+            cursor = conn.cursor()  # Create a cursor object.
             cursor.execute(f"SELECT * FROM {database}")
             response = cursor.fetchall()
             colnames = [description[0] for description in cursor.description]
@@ -142,7 +142,7 @@ def addtotable(table, values):
 
             for value in values:
                 placeholders += "?, "
-            placeholders = placeholders[:-2] #Erase the las 2 characters
+            placeholders = placeholders[:-2] # Erase the last 2 characters.
 
             cursor.execute(f"INSERT INTO {table} VALUES ({placeholders})", values)
 
@@ -173,7 +173,7 @@ def erasefromtable(table, primarykey, value):
 def randommedia():
     try:
         with sqlite3.connect("database.db") as conn:
-            cursor = conn.cursor()  # Create a cursor object
+            cursor = conn.cursor()  # Create a cursor object.
             cursor.execute(""" SELECT image, sound, video, duration, x, y, width, height
                 FROM pointrewards
                 WHERE enabled = 1
