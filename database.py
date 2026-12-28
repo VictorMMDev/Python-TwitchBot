@@ -1,7 +1,3 @@
-"""
-poner with sqlite3.connect("database.db") as conn: por si peta mientras actua q no se quede la conexion abierta
-
-"""
 import sqlite3
 import datetime
 
