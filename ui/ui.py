@@ -1,12 +1,16 @@
 import tkinter as tk
-from tkinter import ttk
+from tkinter import ttk, messagebox
 
 from database import getallfromtable, addtotable, erasefromtable
 
 
 DATABASETABLES = {
     "chatandcommands": "name",
-    "pointrewards": "twitchid",
+    "pointrewards": "twitchid"
+}
+
+#Secured database table(button acctivated)
+PRIVATETABLES = {
     "tokens": "id"
 }
 
@@ -107,31 +111,44 @@ class ProgramUI:
     def showdatabase(self):
         self.clearcontent()
 
-        ttk.Label(self.content, text = "Database").pack(pady = 20)
+        ttk.Label(self.content, text = "Database", font = ("Arial", 20)).pack(pady = 20)
 
-        self.table_selector = ttk.Combobox(self.content,values = list(DATABASETABLES.keys()),state = "readonly")
-        self.table_selector.pack(padx = 20, pady = 10)
+        toolbar = ttk.Frame(self.content) # One row for all the controls.
+        toolbar.pack(fill = "x", padx = 20, pady = 10)
 
-        ttk.Button(self.content, text="Add", command=self.adddb).pack(pady=5)
+        self.table_selector = ttk.Combobox(toolbar, values = list(DATABASETABLES.keys()), state = "readonly")
+        self.table_selector.pack(side = "left")
 
-        ttk.Button(self.content, text="Erase", command=self.erasedb).pack(pady=5)
+        self.tokensbutton = ttk.Button(toolbar, text = "Show tokens", command = self.toggletokens)
+        self.tokensbutton.pack(side = "left", padx = (10, 0))
+
+        ttk.Button(toolbar, text = "Add", command = self.adddb).pack(side = "left", padx = (30, 0))
+
+        ttk.Button(toolbar, text = "Erase", command = self.erasedb).pack(side = "left", padx = (10, 0))
 
         self.table_selector.bind("<<ComboboxSelected>>",self.changetable)
 
         self.databasetable = ttk.Treeview(self.content,columns = self.content, show = "headings")
         self.databasetable.pack(fill = "both", expand = True, padx = 20, pady = 10)
 
+    def toggletokens(self):
+        if self.tokensbutton["text"] == "Hide tokens":
+            self.showdatabase() # Draws the tab again, with the tokens hidden.
+            return
+
+        if messagebox.askyesno("Tokens", "Anyone who sees your tokens can use your account. Are you sure you are NOT live?"):
+            self.table_selector.config(values = list(DATABASETABLES) + list(PRIVATETABLES))
+            self.tokensbutton.config(text = "Hide tokens")
 
     def showmedia(self):
         self.clearcontent()
 
-        ttk.Label(self.content, text = "Media").pack(pady = 20)
-
+        ttk.Label(self.content, text = "Media", font = ("Arial", 20)).pack(pady = 20)
 
     def showsettings(self):
         self.clearcontent()
 
-        ttk.Label(self.content, text = "Settings").pack(pady = 20)
+        ttk.Label(self.content, text = "Settings", font = ("Arial", 20)).pack(pady = 20)
 
 
     def procesqueues(self):
@@ -256,10 +273,16 @@ class ProgramUI:
         values = []
 
         for column in colnames:
-            value = entries[column].get()
+            value = entries[column].get().strip()
+            if value == "":
+                value = None #For values image sound and video that are None in case of no media.
             values.append(value)
 
-        addtotable(table, values)
+        error = addtotable(table, values)
+
+        if error is not None:
+            messagebox.showerror("Error", error, parent = addwindow)
+            return
 
         addwindow.destroy()
 
@@ -274,7 +297,7 @@ class ProgramUI:
             print("No table selected")
             return
 
-        primarykey = DATABASETABLES[table]
+        primarykey = (DATABASETABLES | PRIVATETABLES)[table]
 
         selected = self.databasetable.selection()
 
