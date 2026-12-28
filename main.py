@@ -256,7 +256,7 @@ if __name__ == "__main__":
             while not stopprogram.is_set():
                 await asyncio.sleep(0.5)
 
-            while not bot.setupcomplete and not bot.setupfailed: # We wait for the setup to be done because if we close the bot in the middle of the setup(automatically done by twitchIO) we are provoking exceptions.
+            while not bot.setupcomplete and not bot.setupfailed and not bottask.done(): # We wait for the setup to be done because if we close the bot in the middle of the setup(automatically done by twitchIO) we are provoking exceptions.
                 await asyncio.sleep(0.5)
 
             bot.deactivatebot = True
