@@ -1,10 +1,13 @@
 import os
+import logging
 from dotenv import load_dotenv
 from obsws_python import ReqClient
 import asyncio
 import uuid
 
 load_dotenv()
+
+logging.getLogger("obsws_python").setLevel(logging.CRITICAL) # This library writes the OBS password in its log.
 
 HOST = os.getenv("OBS_HOST")
 PORT = int(os.getenv("OBS_PORT"))
@@ -16,12 +19,16 @@ if HOST is None or PORT is None or PASSWORD is None:
 class OBS:
 
     def __init__(self):
+        self.connect()
+
+    def connect(self):
         try:
 
             self.client = ReqClient(
                 host=HOST,
                 port=PORT,
-                password=PASSWORD
+                password=PASSWORD,
+                timeout=3
             )
             print("Connected to OBS")
         except Exception as e:

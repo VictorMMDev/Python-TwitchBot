@@ -183,6 +183,8 @@ class Bot(commands.Bot):
         while not self.deactivatebot:
 
             obsworking = await self.obsmanager.isworking()
+            if not obsworking and self.viewertimecounter % 5 == 0:
+                await asyncio.to_thread(self.obsmanager.obs.connect)
             self.statusqueue.put(("obs", obsworking))
 
             self.statusqueue.put(("twitch", self.twitchworking))
