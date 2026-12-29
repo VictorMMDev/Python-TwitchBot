@@ -34,6 +34,7 @@ if CLIENT_ID is None or CLIENT_SECRET is None or BOT_TOKEN is None or BOT_ID is 
 chatqueue = queue.Queue()
 eventqueue = queue.Queue()
 statusqueue = queue.Queue()
+pausebot = threading.Event()
 
 
 class Bot(commands.Bot):
@@ -94,13 +95,17 @@ class Bot(commands.Bot):
             chatmessage = f"{message.chatter.name}: {message.text}"
             self.chatqueue.put(chatmessage)
             print("CHAT:", message)
+            
+            if pausebot.is_set():
+                self.activeoperations -= 1
+                return
 
             chat = chatorcommands(message.text)
 
             if chat is not None:
                 await message.broadcaster.send_message(chat[0],  sender = self.bot_id,  reply_to_message_id = message.id)
-                
-            await self.process_commands(message) # Activate commands (done automatically by TwitchIO but we are overriding it).
+            else:
+                await self.process_commands(message) # Activate commands (done automatically by TwitchIO but we are overriding it).
             self.activeoperations -= 1
         except Exception as e:
             print(f"Error on chat or command proccesing(main) {e}")
@@ -135,6 +140,10 @@ class Bot(commands.Bot):
             return
 
         self.eventqueue.put(f"{payload.user.name} redeemed {payload.reward.title}")
+        
+        if pausebot.is_set():
+            self.eventqueue.put("Bot paused, reward not shown.")
+            return
 
         self.activeoperations += 1
         media = loadpointsreward(payload.reward.id) # media (image, sound, video, duration, x, y, width, height, name).
@@ -283,7 +292,7 @@ if __name__ == "__main__":
 
     bot_thread.start()
 
-    app = ProgramUI(stopprogram, chatqueue, eventqueue, statusqueue)
+    app = ProgramUI(stopprogram, pausebot, chatqueue, eventqueue, statusqueue)
 
     try:
         app.run()

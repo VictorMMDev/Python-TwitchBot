@@ -21,8 +21,9 @@ PRIVATETABLES = {
 
 
 class ProgramUI:
-    def __init__(self, stopprogram, chatqueue, eventqueue, statusqueue):
+    def __init__(self, stopprogram, pausebot, chatqueue, eventqueue, statusqueue):
         self.stopprogram = stopprogram
+        self.pausebot = pausebot
         self.chatqueue = chatqueue
         self.eventqueue = eventqueue
         self.statusqueue = statusqueue
@@ -73,6 +74,19 @@ class ProgramUI:
         ttk.Button(self.sidebar, text = "Database", command = self.showdatabase).pack(fill = "x", padx = 10, pady = 5)
         ttk.Button(self.sidebar, text = "Media", command = self.showmedia).pack(fill = "x", padx = 10, pady = 5)
         ttk.Button(self.sidebar, text = "Settings", command = self.showsettings).pack(fill = "x", padx = 10, pady = 5)
+        
+        self.pausebutton = ttk.Button(self.sidebar, text = "Pause bot", command = self.togglepause)
+        self.pausebutton.pack(side = "bottom", fill = "x", padx = 10, pady = 10)
+
+    def togglepause(self):
+        if self.pausebot.is_set():
+            self.pausebot.clear()
+            self.pausebutton.config(text = "Pause bot")
+            self.eventqueue.put("Bot resumed.")
+        else:
+            self.pausebot.set()
+            self.pausebutton.config(text = "Resume bot")
+            self.eventqueue.put("Bot paused.")
 
 
     def clearcontent(self):
