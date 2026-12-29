@@ -2,8 +2,8 @@ from .obs import OBS
 import asyncio
 
 class OBSMANAGER:
-    def __init__(self):
-        self.obs = OBS()
+    def __init__(self, eventqueue):
+        self.obs = OBS(eventqueue)
         self.queue = asyncio.Queue()
         self.videoon = False
         self.audioon = False

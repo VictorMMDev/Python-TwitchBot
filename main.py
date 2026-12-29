@@ -48,7 +48,7 @@ class Bot(commands.Bot):
             prefix="!"
         )
 
-        self.obsmanager = OBSMANAGER()
+        self.obsmanager = OBSMANAGER(eventqueue)
         self.activeoperations = 0
         self.deactivatebot = False
         self.chatqueue = chatqueue

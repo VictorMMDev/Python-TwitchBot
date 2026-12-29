@@ -17,8 +17,8 @@ if HOST is None or PORT is None or PASSWORD is None:
     raise ValueError("Error in .env (OBS).")
 
 class OBS:
-
-    def __init__(self):
+    def __init__(self, eventqueue):
+        self.eventqueue = eventqueue
         self.connect()
 
     def connect(self):
@@ -49,7 +49,8 @@ class OBS:
         try:
             path = os.path.join("obs", "images", filename)
             if not os.path.isfile(path):
-                print("Media file not found.")
+                self.eventqueue.put(f"Media file not found: {filename}")
+                return
             
             self.client.create_input(scene, source, "image_source", {"file": os.path.abspath(path)}, True)
             response = self.client.get_scene_item_id(scene, source)
@@ -84,7 +85,8 @@ class OBS:
             else:
                 path = os.path.join("obs", "sounds", filename) # Audio input.
             if not os.path.isfile(path):
-                print("Media file not found.")
+                self.eventqueue.put(f"Media file not found: {filename}")
+                return
             
             self.client.create_input(scene, source, "ffmpeg_source", {"local_file": os.path.abspath(path)}, True)
 
