@@ -21,7 +21,7 @@ class OBSMANAGER:
         await self.enqueue(scene, filename, duration, x, y, width, height, False)
 
 
-    async def playsoundorvideo(self, scene: str, filename: str, duration: float, x: int, y: int, width: int, height: int, video: bool = False):
+    async def playsoundorvideo(self, scene: str, filename: str, duration: float, x: int = 0, y: int = 0, width: int = 0, height: int = 0, video: bool = False):
         if video:
             await self.enqueue(scene, filename, duration, x, y, width, height, video)
             
