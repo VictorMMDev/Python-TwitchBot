@@ -1,5 +1,6 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
+from collections import deque
 
 from database import getallfromtable, addtotable, erasefromtable
 
@@ -22,6 +23,8 @@ class ProgramUI:
         self.eventqueue = eventqueue
         self.statusqueue = statusqueue
         self.root = tk.Tk()
+        self.chatlog = deque(maxlen = 500) # Last 500 lines, so the dashboard can be redrawn.
+        self.eventlog = deque(maxlen = 500)
 
         self.root.title("BotCommandCenter")
         self.root.geometry("1500x750")
@@ -107,6 +110,16 @@ class ProgramUI:
         self.obsstatus = ttk.Label(statusframe, text = "OBS: Connecting...", font = ("Arial", 14))
         self.obsstatus.pack(side = "left", padx = 20)
 
+        self.refill(self.chattext, self.chatlog)
+        self.refill(self.eventstext, self.eventlog)
+
+    def refill(self, textbox, lines):
+        textbox.config(state = "normal")
+        for line in lines:
+            textbox.insert("end", line + "\n")
+        textbox.see("end")
+        textbox.config(state = "disabled")
+
 
     def showdatabase(self):
         self.clearcontent()
@@ -156,6 +169,7 @@ class ProgramUI:
         while not self.chatqueue.empty():
 
             message = self.chatqueue.get()
+            self.chatlog.append(message)
 
             if hasattr(self, "chattext") and self.chattext.winfo_exists():
                 self.chattext.config(state = "normal")
@@ -169,6 +183,7 @@ class ProgramUI:
         while not self.eventqueue.empty():
 
             event = self.eventqueue.get()
+            self.eventlog.append(event)
 
             if hasattr(self, "eventstext") and self.eventstext.winfo_exists():
                 self.eventstext.config(state = "normal")
