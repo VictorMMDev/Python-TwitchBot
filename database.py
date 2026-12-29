@@ -31,6 +31,10 @@ def initialisedb():
                 response TEXT NOT NULL,
                 enabled INTEGER NOT NULL)""" )
 
+            cursor.execute(""" CREATE TABLE IF NOT EXISTS settings
+                (name TEXT PRIMARY KEY,
+                value TEXT NOT NULL)""" )
+
         conn.close()
     except Exception as e:
         print(f"Error on database setup {e}.")
@@ -167,6 +171,7 @@ def erasefromtable(table, primarykey, value):
 
     except Exception as e:
         print(f"Error while erasing from {table}: {e}.")
+        return str(e)
 
 
 
@@ -188,3 +193,33 @@ def randommedia():
     except Exception as e:
         print(f"Error while selecting random media(database) {e}.")
         return None
+
+
+
+
+def getsetting(name, default):
+    try:
+        with sqlite3.connect("database.db") as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT value FROM settings WHERE name = ?", (name,))
+            response = cursor.fetchone()
+
+        conn.close()
+
+        if response is None:
+            return default
+        return response[0]
+    except Exception as e:
+        print(f"Error while loading setting {name}(database) {e}.")
+        return default
+
+def savesetting(name, value):
+    try:
+        with sqlite3.connect("database.db") as conn:
+            cursor = conn.cursor()
+            cursor.execute("INSERT OR REPLACE INTO settings VALUES (?, ?)", (name, value))
+
+        conn.close()
+    except Exception as e:
+        print(f"Error while saving setting {name}(database) {e}.")
+        return str(e)

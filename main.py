@@ -9,7 +9,7 @@ import queue
 from dotenv import load_dotenv
 import os
 
-from database import (initialisedb, loadtokens, inserttokens, updatetokens, loadpointsreward, chatorcommands ,randommedia)
+from database import initialisedb, loadtokens, inserttokens, updatetokens, loadpointsreward, chatorcommands ,randommedia, getsetting
 from obs.obsmanager import OBSMANAGER
 from ui.ui import ProgramUI
 
@@ -27,9 +27,8 @@ BOT_USERNAME = os.getenv("BOT_USERNAME")
 CHANNEL = os.getenv("CHANNEL")
 CHANNEL_TOKEN = os.getenv("CHANNEL_TOKEN")
 CHANNEL_REFRESH = os.getenv("CHANNEL_REFRESH")
-SCENE_NAME = os.getenv("SCENENAME")
 
-if CLIENT_ID is None or CLIENT_SECRET is None or BOT_TOKEN is None or BOT_ID is None or BOT_USERNAME is None or CHANNEL is None or OWNER_ID is None or BOT_REFRESH is None or CHANNEL_TOKEN is None or CHANNEL_REFRESH is None or SCENE_NAME is None:
+if CLIENT_ID is None or CLIENT_SECRET is None or BOT_TOKEN is None or BOT_ID is None or BOT_USERNAME is None or CHANNEL is None or OWNER_ID is None or BOT_REFRESH is None or CHANNEL_TOKEN is None or CHANNEL_REFRESH is None:
     raise ValueError("Error in .env (MAIN).")
 
 chatqueue = queue.Queue()
@@ -150,13 +149,13 @@ class Bot(commands.Bot):
             return
     
         if media[0] is not None:
-            await self.obsmanager.showimage(SCENE_NAME, media[0], media[3], media[4], media[5], media[6], media[7])
+            await self.obsmanager.showimage(getsetting("scene", ""), media[0], media[3], media[4], media[5], media[6], media[7])
 
         if media[1] is not None:
-            await self.obsmanager.playsoundorvideo(SCENE_NAME, media[1], media[3])
+            await self.obsmanager.playsoundorvideo(getsetting("scene", ""), media[1], media[3])
 
         if media[2] is not None:
-            await self.obsmanager.playsoundorvideo(SCENE_NAME, media[2], media[3], media[4], media[5], media[6], media[7], True)
+            await self.obsmanager.playsoundorvideo(getsetting("scene", ""), media[2], media[3], media[4], media[5], media[6], media[7], True)
         
         print("Received.")
         print(payload)
@@ -217,7 +216,7 @@ class Commands(commands.Component):
     @commands.command()
     async def scene(self, ctx):
         print("scene")
-        ctx.bot.obsmanager.setscene(SCENE_NAME) # The bot class is passed like a pointer in the context parameter.
+        ctx.bot.obsmanager.setscene(getsetting("scene", "")) # The bot class is passed like a pointer in the context parameter.
 
 
 

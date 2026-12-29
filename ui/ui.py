@@ -1,14 +1,18 @@
+import os
 import tkinter as tk
 from tkinter import ttk, messagebox
 from collections import deque
 
-from database import getallfromtable, addtotable, erasefromtable
+from database import getallfromtable, addtotable, erasefromtable, getsetting, savesetting
 
 
 DATABASETABLES = {
     "chatandcommands": "name",
-    "pointrewards": "twitchid"
+    "pointrewards": "twitchid",
+    "settings": "name"
 }
+
+READONLYTABLES = ["settings"]
 
 # Secured database table (activated by a button).
 PRIVATETABLES = {
@@ -162,6 +166,28 @@ class ProgramUI:
         self.clearcontent()
 
         ttk.Label(self.content, text = "Settings", font = ("Arial", 20)).pack(pady = 20)
+        ttk.Label(self.content, text = "OBS scene").pack()
+
+        self.sceneentry = ttk.Entry(self.content)
+        self.sceneentry.insert(0, getsetting("scene", ""))
+        self.sceneentry.pack(pady = 5)
+
+        ttk.Button(self.content, text = "Save", command = self.savesettings).pack(pady = 10)
+
+    def savesettings(self):
+        scene = self.sceneentry.get().strip()
+
+        if scene == "":
+            messagebox.showerror("Error", "The scene can't be empty.")
+            return
+
+        error = savesetting("scene", scene)
+
+        if error is not None:
+            messagebox.showerror("Error", error)
+            return
+
+        messagebox.showinfo("Settings", "Saved.")
 
 
     def procesqueues(self):
@@ -252,7 +278,11 @@ class ProgramUI:
         table = self.table_selector.get()
 
         if not table:
-            print("No table selected")
+            messagebox.showinfo("No table", "Choose a table first.")
+            return
+        
+        if table in READONLYTABLES:
+            messagebox.showinfo("Read only", "Change this from the Settings tab.")
             return
 
         tableinfo = getallfromtable(table)
@@ -309,7 +339,11 @@ class ProgramUI:
         table = self.table_selector.get()
 
         if not table:
-            print("No table selected")
+            messagebox.showinfo("No table", "Choose a table first.")
+            return
+
+        if table in READONLYTABLES:
+            messagebox.showinfo("Read only", "Change this from the Settings tab.")
             return
 
         primarykey = (DATABASETABLES | PRIVATETABLES)[table]
@@ -317,6 +351,7 @@ class ProgramUI:
         selected = self.databasetable.selection()
 
         if not selected:
+            messagebox.showinfo("No row", "Select a row first.")
             return
 
         item = self.databasetable.item(selected[0])
@@ -324,7 +359,11 @@ class ProgramUI:
 
         primarykeyvalue = values[0]
 
-        erasefromtable(table, primarykey, primarykeyvalue)
+        error = erasefromtable(table, primarykey, primarykeyvalue)
+
+        if error is not None:
+            messagebox.showerror("Error", error)
+            return
 
         self.loadtable(table)
         
